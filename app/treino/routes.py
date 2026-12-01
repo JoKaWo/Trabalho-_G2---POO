@@ -243,8 +243,3 @@ def texto():
         flash("O lançamento por texto ainda não está conectado a um interpretador. Registre as séries pelo formulário para salvá-las.", "erro")
         return redirect(url_for("treino.registrar"))
     return render_template("treino/texto.html", ativo="treino.registrar")
-
-@bp.route("/registrar/texto")
-@login_required
-def texto():
-    return render_template("treino/texto.html", ativo="treino.registrar")
