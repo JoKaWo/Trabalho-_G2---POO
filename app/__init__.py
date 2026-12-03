@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask
+from flask import Flask, render_template
 
 from config import Config
 from .extensions import db, login_manager
@@ -31,5 +31,10 @@ def create_app(config_class=Config):
         db.create_all()
         popular_catalogo()
         popular_alimentos()
+
+    @app.errorhandler(404)
+    def nao_encontrado(erro):
+        return render_template("erro.html", titulo="Página não encontrada",
+                               texto="O endereço não existe ou o item não é seu."), 404
 
     return app

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Ficha de Academia{% endblock %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>{{ titulo }}</h2>
+  <p class="texto-suave">{{ texto }}</p>
+  <a class="botao principal" href="{{ url_for('main.inicio') }}">Voltar ao início</a>
+</section>
+{% endblock %}

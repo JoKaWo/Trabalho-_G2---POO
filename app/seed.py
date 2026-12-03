@@ -85,10 +85,15 @@ ALIMENTOS = [
 
 
 def popular_alimentos():
-    if db.session.query(Alimento).first():
-        return
+    """Cria os alimentos que faltam e mantém os existentes alinhados com a lista acima."""
+    existentes = {a.nome: a for a in db.session.query(Alimento).all()}
     for nome, apelidos, cat, kcal, p, c, g, un, ug, mn, mx in ALIMENTOS:
-        db.session.add(Alimento(nome=nome, apelidos=apelidos, categoria=cat, kcal_100g=kcal, proteina_100g=p,
-                                carboidrato_100g=c, gordura_100g=g, unidade_nome=un, unidade_g=ug,
-                                min_g=mn, max_g=mx))
+        dados = dict(apelidos=apelidos, categoria=cat, kcal_100g=kcal, proteina_100g=p, carboidrato_100g=c,
+                     gordura_100g=g, unidade_nome=un, unidade_g=ug, min_g=mn, max_g=mx)
+        alimento = existentes.get(nome)
+        if alimento is None:
+            db.session.add(Alimento(nome=nome, **dados))
+        else:
+            for campo, valor in dados.items():
+                setattr(alimento, campo, valor)
     db.session.commit()

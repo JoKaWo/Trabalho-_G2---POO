@@ -149,3 +149,20 @@ def test_salvar_refeicao_montada_no_diario(app, logado):
                                                      "proteina_g": ["3.8", "38"], "carboidrato_g": ["42", "0"],
                                                      "gordura_g": ["0.3", "3"]}, follow_redirects=True)
     assert b"adicionada ao di" in r.data and b"Peito de frango" in r.data
+
+
+def test_pagina_404_com_visual_do_app(logado):
+    r = logado.get("/treino/historico/999")
+    assert r.status_code == 404 and "Página não encontrada".encode() in r.data
+
+
+def test_seed_corrige_alimento_existente(app):
+    from app.models import Alimento
+    from app.seed import popular_alimentos
+    with app.app_context():
+        pao = Alimento.query.filter_by(nome="Pão francês").one()
+        pao.unidade_nome = "errado"
+        db.session.commit()
+        popular_alimentos()
+        assert Alimento.query.filter_by(nome="Pão francês").one().unidade_nome == "pão"
+        assert Alimento.query.count() >= 50
