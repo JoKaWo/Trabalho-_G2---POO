@@ -132,3 +132,10 @@ fieldset.dias legend { font-size: .88rem; color: var(--texto-suave); padding: 0 
 .tabela tfoot th { font-weight: 700; }
 .tabela td:nth-child(n+3), .tabela th:nth-child(n+3) { text-align: right; }
 details.cartao summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+
+/* ---------- Olho da senha ---------- */
+.campo-senha { position: relative; display: block; }
+.campo-senha input { padding-right: 46px; }
+.olho-senha { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--texto-suave); padding: 8px; border-radius: 8px; cursor: pointer; display: flex; }
+.olho-senha:hover { color: var(--texto); }
+.olho-senha:focus-visible { outline: 2px solid var(--destaque); }

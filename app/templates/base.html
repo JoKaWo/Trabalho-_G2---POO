@@ -38,6 +38,35 @@
     {% endwith %}
     {% block conteudo %}{% endblock %}
   </main>
+  <script>
+  // Olho para mostrar/ocultar a senha em todo campo de senha
+  (function () {
+    const ABERTO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const FECHADO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+    document.querySelectorAll('input[type="password"]').forEach(function (campo) {
+      const caixa = document.createElement('span');
+      caixa.className = 'campo-senha';
+      campo.parentNode.insertBefore(caixa, campo);
+      caixa.appendChild(campo);
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'olho-senha';
+      function desenhar() {
+        const visivel = campo.type === 'text';
+        botao.innerHTML = visivel ? FECHADO : ABERTO;
+        botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+        botao.setAttribute('aria-pressed', visivel ? 'true' : 'false');
+      }
+      botao.addEventListener('click', function () {
+        campo.type = campo.type === 'password' ? 'text' : 'password';
+        desenhar();
+        campo.focus();
+      });
+      desenhar();
+      caixa.appendChild(botao);
+    });
+  })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
