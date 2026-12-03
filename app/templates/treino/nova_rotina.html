@@ -5,4 +5,53 @@
 <div class="pagina-topo">
   <h2>Nova rotina</h2>
 </div>
+<form class="cartao" method="post">
+  <div class="campos-lado-a-lado">
+    <label>Nome<input type="text" name="nome" maxlength="60" required placeholder="Ex.: Upper A" value="{{ request.form.get('nome', '') }}"></label>
+    <label>Tipo
+      <select name="tipo">{% for t in tipos %}<option {% if request.form.get('tipo') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <fieldset class="dias">
+    <legend>Dias da semana</legend>
+    {% for nome in dias_semana %}
+      <label class="check"><input type="checkbox" name="dias" value="{{ loop.index0 }}" {% if loop.index0|string in request.form.getlist('dias') %}checked{% endif %}> {{ nome }}</label>
+    {% endfor %}
+  </fieldset>
+  <h3>Exercícios</h3>
+  <div id="exercicios"></div>
+  <button class="botao" type="button" id="add-ex">+ Adicionar exercício</button>
+  <p><button class="botao principal" type="submit">Criar rotina</button></p>
+</form>
+
+<template id="modelo-ex">
+  <div class="bloco-ex">
+    <label>Exercício
+      <select name="exercicio_id">
+        <option value="">Escolha…</option>
+        {% for e in exercicios %}<option value="{{ e.id }}">{{ e.grupo.nome }} · {{ e.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="campos-tres">
+      <label>Séries<input type="number" name="series_alvo" min="1" max="20" value="3"></label>
+      <label>Reps mín.<input type="number" name="reps_min" min="1" max="100" value="8"></label>
+      <label>Reps máx.<input type="number" name="reps_max" min="1" max="100" value="12"></label>
+    </div>
+    <button type="button" class="botao pequeno remover-ex">Remover</button>
+  </div>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const caixa = document.getElementById('exercicios'), modelo = document.getElementById('modelo-ex');
+  function adicionar() {
+    const bloco = modelo.content.cloneNode(true).querySelector('.bloco-ex');
+    bloco.querySelector('.remover-ex').onclick = () => bloco.remove();
+    caixa.appendChild(bloco);
+  }
+  document.getElementById('add-ex').onclick = adicionar;
+  adicionar();
+})();
+</script>
 {% endblock %}

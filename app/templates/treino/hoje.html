@@ -3,5 +3,39 @@
 {% block pagina %}
 <div class="pagina-topo">
   <h2>Treino de hoje</h2>
+  <a class="botao principal" href="{{ url_for('treino.registrar') }}">Registrar treino</a>
 </div>
+
+<section class="cartao">
+  <p class="texto-suave">{{ hoje.strftime('%d/%m/%Y') }}</p>
+  {% if rotina_de_hoje %}
+    <h3>{{ rotina_de_hoje.nome }} <small class="texto-suave">· {{ rotina_de_hoje.tipo }}</small></h3>
+    <ol class="lista-simples">
+      {% for item in rotina_de_hoje.itens %}
+        <li><strong>{{ item.exercicio.nome }}</strong> — {{ item.series_alvo }} × {{ item.reps_min }}–{{ item.reps_max }}</li>
+      {% endfor %}
+    </ol>
+    <a class="botao" href="{{ url_for('treino.registrar', rotina_id=rotina_de_hoje.id) }}">Registrar este treino</a>
+  {% else %}
+    <p>Nenhuma rotina agendada para hoje.</p>
+    <p class="texto-suave dica">Crie uma rotina e escolha os dias da semana em <a href="{{ url_for('treino.nova_rotina') }}">Nova rotina</a>.</p>
+  {% endif %}
+</section>
+
+<section class="cartao">
+  <h3>Últimos treinos</h3>
+  {% if treinos %}
+    <ul class="lista-peso">
+      {% for t in treinos %}
+        <li>
+          <span class="data">{{ t.data.strftime('%d/%m/%Y') }}</span>
+          <a class="peso" href="{{ url_for('treino.detalhe', treino_id=t.id) }}">{{ t.nome }}</a>
+          <span class="texto-suave">{{ t.series|length }} séries</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="texto-suave">Você ainda não registrou nenhum treino.</p>
+  {% endif %}
+</section>
 {% endblock %}

@@ -1,8 +1,9 @@
+import re
 from datetime import date, datetime
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import contains_eager, joinedload
 
 from ..extensions import db
 from ..models import Exercicio, GrupoMuscular, Rotina, RotinaDia, RotinaExercicio, Serie, Treino
@@ -25,7 +26,7 @@ def opcoes_da_aba():
 
 
 def _exercicios_disponiveis():
-    return (Exercicio.query.options(joinedload(Exercicio.grupo))
+    return (Exercicio.query.join(Exercicio.grupo).options(contains_eager(Exercicio.grupo))
             .filter((Exercicio.usuario_id.is_(None)) | (Exercicio.usuario_id == current_user.id))
             .order_by(GrupoMuscular.nome, Exercicio.nome).all())
 
@@ -111,8 +112,9 @@ def registrar():
                 db.session.commit()
                 flash("Treino registrado com sucesso.", "ok")
                 return redirect(url_for("treino.detalhe", treino_id=treino.id))
+    rotinas_json = {str(r.id): [{"id": i.exercicio_id} for i in r.itens] for r in rotinas}
     return render_template("treino/registrar.html", exercicios=exercicios, rotinas=rotinas,
-                           tipos=TIPOS_TREINO, hoje=date.today())
+                           rotinas_json=rotinas_json, tipos=TIPOS_TREINO, hoje=date.today())
 
 
 @bp.route("/rotinas", methods=["GET"])
@@ -236,10 +238,51 @@ def excluir_treino(treino_id):
     return redirect(url_for("treino.historico"))
 
 
+def interpretar_texto(texto):
+    """Lê linhas como 'Supino reto: 60x10, 60x8'. Devolve (series_por_exercicio, erro)."""
+    disponiveis = {e.nome.strip().lower(): e for e in _exercicios_disponiveis()}
+    resultado = []
+    for numero_linha, linha in enumerate(texto.splitlines(), 1):
+        linha = linha.strip()
+        if not linha:
+            continue
+        nome, separador, resto = linha.partition(":")
+        if not separador:
+            return None, f"Linha {numero_linha}: use o formato 'exercício: 60x10, 60x8'."
+        exercicio = disponiveis.get(nome.strip().lower())
+        if exercicio is None:
+            return None, f"Linha {numero_linha}: exercício '{nome.strip()}' não encontrado no catálogo."
+        series = []
+        for parte in resto.split(","):
+            parte = parte.strip().lower().replace(",", ".")
+            if not parte:
+                continue
+            m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:kg)?\s*x\s*(\d+)", parte)
+            if not m or int(m.group(2)) < 1:
+                return None, f"Linha {numero_linha}: não entendi a série '{parte}'. Use carga x repetições, ex.: 60x10."
+            series.append((float(m.group(1)), int(m.group(2))))
+        if not series:
+            return None, f"Linha {numero_linha}: informe pelo menos uma série."
+        resultado.append((exercicio, series))
+    return resultado, None
+
+
 @bp.route("/registrar/texto", methods=["GET", "POST"])
 @login_required
 def texto():
     if request.method == "POST":
-        flash("O lançamento por texto ainda não está conectado a um interpretador. Registre as séries pelo formulário para salvá-las.", "erro")
-        return redirect(url_for("treino.registrar"))
+        nome = request.form.get("nome", "").strip()[:60]
+        itens, erro = interpretar_texto(request.form.get("texto", ""))
+        if erro:
+            flash(erro, "erro")
+        elif not itens:
+            flash("Digite pelo menos um exercício.", "erro")
+        else:
+            treino = Treino(usuario_id=current_user.id, data=date.today(), nome=nome or "Treino livre", tipo="Outro")
+            treino.series = [Serie(exercicio=ex, numero=n, carga_kg=c, repeticoes=r)
+                             for ex, series in itens for n, (c, r) in enumerate(series, 1)]
+            db.session.add(treino)
+            db.session.commit()
+            flash("Treino registrado com sucesso.", "ok")
+            return redirect(url_for("treino.detalhe", treino_id=treino.id))
     return render_template("treino/texto.html", ativo="treino.registrar")

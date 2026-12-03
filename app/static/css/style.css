@@ -110,3 +110,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--d
 .grafico-meta { stroke: var(--sucesso); stroke-width: 1.5; stroke-dasharray: 6 5; }
 .grafico-texto { font-size: 12px; fill: var(--texto-suave); }
 .grafico-texto-meta { fill: var(--sucesso); font-weight: 600; }
+
+/* ---------- Treino ---------- */
+.lista-simples { margin: 0 0 14px; padding-left: 20px; }
+.lista-simples li { padding: 3px 0; }
+.bloco-ex { border: 1px solid var(--borda); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: var(--superficie-2); }
+.bloco-ex label { margin-bottom: 8px; }
+.campos-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 600px) { .campos-tres { grid-template-columns: 1fr; } }
+fieldset.dias { border: 1px solid var(--borda); border-radius: 10px; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+fieldset.dias label { margin: 0; }
+fieldset.dias legend { font-size: .88rem; color: var(--texto-suave); padding: 0 6px; }
+.lista-peso li { flex-wrap: wrap; }
+
+.campos-quatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 600px) { .campos-quatro { grid-template-columns: 1fr 1fr; } }

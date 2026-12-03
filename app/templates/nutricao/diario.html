@@ -3,5 +3,52 @@
 {% block pagina %}
 <div class="pagina-topo">
   <h2>Diário alimentar</h2>
+  <form method="get" style="margin:0">
+    <input type="date" name="data" value="{{ dia.isoformat() }}" max="{{ hoje.isoformat() }}" onchange="this.form.submit()" aria-label="Dia">
+  </form>
 </div>
+
+<div class="grade-resumo">
+  {% for rotulo, chave, unidade in [('Calorias', 'kcal', 'kcal'), ('Proteína', 'proteina_g', 'g'), ('Carboidrato', 'carboidrato_g', 'g'), ('Gordura', 'gordura_g', 'g')] %}
+  <div class="numero-card">
+    <strong>{{ totais[chave]|n(0) }}{% if metas.completo %} / {{ metas[chave] }}{% endif %} {{ unidade }}</strong>
+    <span>{{ rotulo }}{% if not metas.completo %} (defina metas na aba Metas){% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+
+{% for r in refeicoes %}
+<section class="cartao">
+  <h3>{{ r.nome }}</h3>
+  <ul class="lista-peso">
+    {% for i in r.itens %}
+      <li>
+        <span class="peso">{{ i.alimento }}{% if i.quantidade %} <small class="texto-suave">({{ i.quantidade }})</small>{% endif %}</span>
+        <span class="data">{{ i.kcal|n(0) }} kcal · P {{ i.proteina_g|n(0) }} · C {{ i.carboidrato_g|n(0) }} · G {{ i.gordura_g|n(0) }}</span>
+        <form method="post" action="{{ url_for('nutricao.excluir_item', item_id=i.id) }}"><button class="botao pequeno" type="submit">Remover</button></form>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<section class="cartao"><p class="texto-suave">Nada lançado neste dia.</p></section>
+{% endfor %}
+
+<form class="cartao" method="post" action="{{ url_for('nutricao.adicionar_item', data=dia.isoformat()) }}">
+  <h3>Adicionar alimento</h3>
+  <div class="campos-lado-a-lado">
+    <label>Refeição
+      <select name="refeicao">{% for n in nomes %}<option>{{ n }}</option>{% endfor %}</select>
+    </label>
+    <label>Alimento<input type="text" name="alimento" maxlength="80" required placeholder="Ex.: Arroz branco"></label>
+  </div>
+  <label>Quantidade (opcional)<input type="text" name="quantidade" maxlength="30" placeholder="Ex.: 150 g"></label>
+  <div class="campos-quatro">
+    <label>Kcal<input type="text" name="kcal" inputmode="decimal" placeholder="0"></label>
+    <label>Proteína (g)<input type="text" name="proteina_g" inputmode="decimal" placeholder="0"></label>
+    <label>Carbo (g)<input type="text" name="carboidrato_g" inputmode="decimal" placeholder="0"></label>
+    <label>Gordura (g)<input type="text" name="gordura_g" inputmode="decimal" placeholder="0"></label>
+  </div>
+  <button class="botao principal" type="submit">Adicionar</button>
+</form>
 {% endblock %}

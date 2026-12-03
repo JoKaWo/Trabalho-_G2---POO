@@ -4,4 +4,52 @@
 <div class="pagina-topo">
   <h2>Metas do dia</h2>
 </div>
+
+<section class="cartao">
+  {% if metas.completo %}
+    <p class="destaque-numero">{{ metas.kcal }}<small> kcal por dia</small></p>
+    <div class="grade-resumo">
+      <div class="numero-card"><strong>{{ metas.proteina_g }} g</strong><span>proteína</span></div>
+      <div class="numero-card"><strong>{{ metas.carboidrato_g }} g</strong><span>carboidrato</span></div>
+      <div class="numero-card"><strong>{{ metas.gordura_g }} g</strong><span>gordura</span></div>
+    </div>
+    <p class="texto-suave dica">Taxa metabólica basal: {{ metas.tmb|n(0) }} kcal · gasto total estimado: {{ metas.gasto_total|n(0) }} kcal.
+      Fase {{ fases[current_user.fase] }}: {{ '%+d'|format(metas.AJUSTE_FASE[current_user.fase]) }} kcal. Cálculo por Mifflin-St Jeor; é uma estimativa, não substitui nutricionista.</p>
+  {% else %}
+    <p>Para calcular suas metas, falta informar: <strong>{{ metas.faltando|join(', ') }}</strong>.</p>
+  {% endif %}
+</section>
+
+<form class="cartao" method="post" action="{{ url_for('nutricao.salvar_perfil') }}">
+  <h3>Seu perfil</h3>
+  <div class="campos-lado-a-lado">
+    <label>Sexo
+      <select name="sexo" required>
+        <option value="" {% if not current_user.sexo %}selected{% endif %}>Escolha…</option>
+        <option value="M" {% if current_user.sexo == 'M' %}selected{% endif %}>Masculino</option>
+        <option value="F" {% if current_user.sexo == 'F' %}selected{% endif %}>Feminino</option>
+      </select>
+    </label>
+    <label>Data de nascimento
+      <input type="date" name="data_nascimento" required value="{{ current_user.data_nascimento.isoformat() if current_user.data_nascimento else '' }}">
+    </label>
+  </div>
+  <div class="campos-lado-a-lado">
+    <label>Altura (cm)
+      <input type="text" name="altura" inputmode="decimal" required placeholder="Ex.: 175" value="{{ current_user.altura_cm|int if current_user.altura_cm else '' }}">
+    </label>
+    <label>Nível de atividade
+      <select name="nivel_atividade">
+        {% for valor, nome in niveis.items() %}<option value="{{ valor }}" {% if current_user.nivel_atividade == valor %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label>Fase
+    <select name="fase">
+      {% for chave, nome in fases.items() %}<option value="{{ chave }}" {% if current_user.fase == chave %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="botao principal" type="submit">Salvar perfil</button>
+  <p class="texto-suave dica">O peso usado no cálculo é a sua última pesagem da aba Peso.</p>
+</form>
 {% endblock %}

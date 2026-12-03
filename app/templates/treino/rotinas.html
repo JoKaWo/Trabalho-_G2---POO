@@ -3,6 +3,23 @@
 {% block pagina %}
 <div class="pagina-topo">
   <h2>Rotinas</h2>
-  <a class="botao" href="{{ url_for('treino.nova_rotina') }}">Nova rotina</a>
+  <a class="botao principal" href="{{ url_for('treino.nova_rotina') }}">Nova rotina</a>
 </div>
+{% for r in rotinas %}
+<section class="cartao">
+  <h3>{{ r.nome }} <small class="texto-suave">· {{ r.tipo }}</small></h3>
+  <p class="texto-suave">{{ r.nomes_dos_dias|join(', ') if r.dias else 'Sem dias fixos' }}</p>
+  <ol class="lista-simples">
+    {% for item in r.itens %}
+      <li><strong>{{ item.exercicio.nome }}</strong> — {{ item.series_alvo }} × {{ item.reps_min }}–{{ item.reps_max }}</li>
+    {% endfor %}
+  </ol>
+  <a class="botao pequeno" href="{{ url_for('treino.registrar', rotina_id=r.id) }}">Registrar</a>
+  <form method="post" action="{{ url_for('treino.excluir_rotina', rotina_id=r.id) }}" style="display:inline" onsubmit="return confirm('Excluir esta rotina?')">
+    <button class="botao pequeno" type="submit">Excluir</button>
+  </form>
+</section>
+{% else %}
+<section class="cartao"><p class="texto-suave">Nenhuma rotina criada ainda. Clique em “Nova rotina”.</p></section>
+{% endfor %}
 {% endblock %}

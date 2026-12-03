@@ -5,4 +5,83 @@
   <h2>Registrar treino</h2>
   <a class="botao" href="{{ url_for('treino.texto') }}">Lançar por texto</a>
 </div>
+
+<form class="cartao" method="post" id="form-treino">
+  <div class="campos-lado-a-lado">
+    <label>Nome do treino
+      <input type="text" name="nome" maxlength="60" placeholder="Ex.: Upper A" value="{{ request.form.get('nome', '') }}">
+    </label>
+    <label>Data
+      <input type="date" name="data" value="{{ request.form.get('data') or hoje.isoformat() }}" max="{{ hoje.isoformat() }}">
+    </label>
+  </div>
+  <div class="campos-lado-a-lado">
+    <label>Tipo
+      <select name="tipo">
+        {% for t in tipos %}<option {% if request.form.get('tipo') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Rotina (opcional)
+      <select name="rotina_id" id="rotina">
+        <option value="">Treino livre</option>
+        {% for r in rotinas %}
+          <option value="{{ r.id }}" {% if (request.form.get('rotina_id') or request.args.get('rotina_id') or '') == r.id|string %}selected{% endif %}>{{ r.nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <h3>Exercícios</h3>
+  <p class="texto-suave dica">Para cada exercício, digite as cargas e as repetições separadas por vírgula, uma por série. Ex.: cargas <code>60, 60, 55</code> e repetições <code>10, 8, 8</code>.</p>
+  <div id="exercicios"></div>
+  <button class="botao" type="button" id="add-ex">+ Adicionar exercício</button>
+  <p><button class="botao principal" type="submit">Salvar treino</button></p>
+</form>
+
+<template id="modelo-ex">
+  <div class="bloco-ex">
+    <label>Exercício
+      <select name="exercicio_id">
+        <option value="">Escolha…</option>
+        {% for e in exercicios %}<option value="{{ e.id }}">{{ e.grupo.nome }} · {{ e.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="campos-lado-a-lado">
+      <label>Cargas (kg)<input type="text" name="cargas" placeholder="60, 60, 55"></label>
+      <label>Repetições<input type="text" name="repeticoes" placeholder="10, 8, 8"></label>
+    </div>
+    <button type="button" class="botao pequeno remover-ex">Remover</button>
+  </div>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const caixa = document.getElementById('exercicios');
+  const modelo = document.getElementById('modelo-ex');
+  const submetido = {{ {'ids': request.form.getlist('exercicio_id'), 'cargas': request.form.getlist('cargas'), 'reps': request.form.getlist('repeticoes')}|tojson }};
+  const rotinas = {{ rotinas_json|tojson }};
+  function adicionar(id, cargas, reps) {
+    const bloco = modelo.content.cloneNode(true).querySelector('.bloco-ex');
+    if (id) bloco.querySelector('select').value = id;
+    if (cargas) bloco.querySelector('[name=cargas]').value = cargas;
+    if (reps) bloco.querySelector('[name=repeticoes]').value = reps;
+    bloco.querySelector('.remover-ex').onclick = () => bloco.remove();
+    caixa.appendChild(bloco);
+  }
+  function preencherDaRotina(rid) {
+    caixa.innerHTML = '';
+    const r = rotinas[rid];
+    if (r) r.forEach(e => adicionar(e.id, '', ''));
+    else adicionar();
+  }
+  document.getElementById('add-ex').onclick = () => adicionar();
+  if (submetido.ids.length) {
+    submetido.ids.forEach((id, i) => adicionar(id, submetido.cargas[i], submetido.reps[i]));
+  } else {
+    preencherDaRotina(document.getElementById('rotina').value);
+  }
+  document.getElementById('rotina').onchange = e => preencherDaRotina(e.target.value);
+})();
+</script>
 {% endblock %}

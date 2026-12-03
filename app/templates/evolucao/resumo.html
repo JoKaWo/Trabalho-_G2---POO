@@ -4,4 +4,42 @@
 <div class="pagina-topo">
   <h2>Resumo</h2>
 </div>
+
+{% if total_treinos == 0 %}
+  <section class="cartao">
+    <p class="texto-suave">Nenhum treino registrado ainda. <a href="{{ url_for('treino.registrar') }}">Registre seu primeiro treino</a> para ver sua evolução.</p>
+  </section>
+{% else %}
+<div class="grade-resumo">
+  <div class="numero-card"><strong>{{ total_treinos }}</strong><span>treinos registrados</span></div>
+  <div class="numero-card"><strong>{{ ultimos_30 }}</strong><span>treinos nos últimos 30 dias</span></div>
+  <div class="numero-card"><strong>{{ total_series }}</strong><span>séries no total</span></div>
+  <div class="numero-card"><strong>{{ volume_total|n(0) }} kg</strong><span>volume total levantado</span></div>
+</div>
+
+<section class="cartao">
+  <h3>Treinos por semana</h3>
+  <svg class="grafico" viewBox="0 0 640 200" role="img" aria-label="Treinos por semana nas últimas 8 semanas">
+    <line class="grafico-eixo" x1="30" y1="160" x2="630" y2="160"/>
+    {% for b in barras %}
+      {% set altura = (b.valor / maximo * 120)|round(1) %}
+      {% set x = 50 + loop.index0 * 72 %}
+      <rect x="{{ x }}" y="{{ 160 - altura }}" width="44" height="{{ altura }}" rx="4" fill="var(--destaque)"><title>{{ b.valor }} treino(s) na semana de {{ b.rotulo }}</title></rect>
+      {% if b.valor %}<text class="grafico-texto" x="{{ x + 22 }}" y="{{ 154 - altura }}" text-anchor="middle">{{ b.valor }}</text>{% endif %}
+      <text class="grafico-texto" x="{{ x + 22 }}" y="182" text-anchor="middle">{{ b.rotulo }}</text>
+    {% endfor %}
+  </svg>
+</section>
+
+<section class="cartao">
+  <h3>Treinos recentes</h3>
+  <ul class="lista-peso">
+    {% for t in recentes %}
+      <li><span class="data">{{ t.data.strftime('%d/%m/%Y') }}</span>
+        <a class="peso" href="{{ url_for('treino.detalhe', treino_id=t.id) }}">{{ t.nome }}</a>
+        <span class="texto-suave">{{ t.volume_total()|n(0) }} kg</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

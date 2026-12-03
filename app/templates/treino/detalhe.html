@@ -1,0 +1,23 @@
+{% extends "_aba.html" %}
+{% block titulo %}{{ treino.nome }} · Ficha de Academia{% endblock %}
+{% block pagina %}
+<a class="voltar" href="{{ url_for('treino.historico') }}">Voltar</a>
+<div class="pagina-topo">
+  <h2>{{ treino.nome }}</h2>
+  <span class="texto-suave">{{ treino.data.strftime('%d/%m/%Y') }} · {{ treino.tipo }}</span>
+</div>
+<div class="grade-resumo">
+  <div class="numero-card"><strong>{{ treino.series|length }}</strong><span>séries</span></div>
+  <div class="numero-card"><strong>{{ treino.volume_total()|numero(0) }} kg</strong><span>volume total</span></div>
+</div>
+{% for ex, series in por_exercicio.items() %}
+<section class="cartao">
+  <h3>{{ ex.nome }}</h3>
+  <ul class="lista-peso">
+    {% for s in series %}
+      <li><span class="data">Série {{ s.numero }}</span><span class="peso">{{ s.carga_kg|numero(1) }} kg × {{ s.repeticoes }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

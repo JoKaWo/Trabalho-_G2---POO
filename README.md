@@ -28,7 +28,10 @@ Para começar do zero, apague esse arquivo.
 
 - Cadastro, login e logout
 - Layout com as abas Treino, Evolução, Peso e Nutrição
-- Aba Peso funcionando: registrar peso, fase e meta, projeção da meta e histórico com gráfico (as outras abas ainda estão vazias)
+- Aba Treino: rotinas, registro por formulário e por texto, exercícios próprios, histórico e detalhe
+- Aba Evolução: resumo (treinos por semana, volume) e progressão por exercício (1RM estimado)
+- Aba Peso: registrar peso, fase e meta, projeção da meta e histórico com gráfico
+- Aba Nutrição: perfil e metas (Mifflin-St Jeor), diário alimentar e ajuste de calorias por regra (sem IA externa)
 - As classes do banco em `app/models/`, seguindo o DER do trabalho
 - Testes básicos em `tests/` (rode com `pytest`)
 

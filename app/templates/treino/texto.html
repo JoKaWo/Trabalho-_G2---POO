@@ -5,4 +5,12 @@
 <div class="pagina-topo">
   <h2>Lançar treino por texto</h2>
 </div>
+<form class="cartao" method="post">
+  <label>Nome do treino (opcional)<input type="text" name="nome" maxlength="60" value="{{ request.form.get('nome', '') }}"></label>
+  <label>Treino
+    <textarea name="texto" rows="8" placeholder="Supino reto: 60x10, 60x8, 55x8&#10;Rosca direta: 20x12, 20x10">{{ request.form.get('texto', '') }}</textarea>
+  </label>
+  <p class="texto-suave dica">Uma linha por exercício: <code>nome: carga x reps, carga x reps…</code>. O nome precisa ser igual ao do catálogo (maiúsculas não importam).</p>
+  <button class="botao principal" type="submit">Salvar treino</button>
+</form>
 {% endblock %}

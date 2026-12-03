@@ -4,4 +4,29 @@
 <div class="pagina-topo">
   <h2>Exercícios</h2>
 </div>
+<form class="cartao" method="post">
+  <h3>Adicionar exercício próprio</h3>
+  <div class="campos-tres">
+    <label>Nome<input type="text" name="nome" maxlength="80" required></label>
+    <label>Grupo muscular
+      <select name="grupo_id" required>{% for g in grupos %}<option value="{{ g.id }}">{{ g.nome }}</option>{% endfor %}</select>
+    </label>
+    <label>Equipamento<input type="text" name="equipamento" maxlength="40" placeholder="Ex.: Halter"></label>
+  </div>
+  <button class="botao principal" type="submit">Adicionar</button>
+</form>
+{% for g in grupos %}
+  {% set lista = exercicios|selectattr('grupo_id', 'equalto', g.id)|list %}
+  {% if lista %}
+  <section class="cartao">
+    <h3>{{ g.nome }}</h3>
+    <ul class="lista-peso">
+      {% for e in lista %}
+        <li><span class="peso">{{ e.nome }}</span><span class="data">{{ e.equipamento or '' }}</span>
+          {% if e.usuario_id %}<span class="texto-suave">seu</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+{% endfor %}
 {% endblock %}

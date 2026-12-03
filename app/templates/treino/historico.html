@@ -4,4 +4,22 @@
 <div class="pagina-topo">
   <h2>Histórico de treinos</h2>
 </div>
+<section class="cartao">
+  {% if treinos %}
+  <ul class="lista-peso">
+    {% for t in treinos %}
+      <li>
+        <span class="data">{{ t.data.strftime('%d/%m/%Y') }}</span>
+        <a class="peso" href="{{ url_for('treino.detalhe', treino_id=t.id) }}">{{ t.nome }}</a>
+        <span class="texto-suave">{{ t.series|length }} séries · {{ t.volume_total()|numero(0) }} kg</span>
+        <form method="post" action="{{ url_for('treino.excluir_treino', treino_id=t.id) }}" onsubmit="return confirm('Excluir este treino?')">
+          <button class="botao pequeno" type="submit">Excluir</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p class="texto-suave">Nenhum treino registrado. <a href="{{ url_for('treino.registrar') }}">Registre o primeiro</a>.</p>
+  {% endif %}
+</section>
 {% endblock %}

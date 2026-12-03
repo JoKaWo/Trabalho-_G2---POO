@@ -4,4 +4,55 @@
 <div class="pagina-topo">
   <h2>Evolução por exercício</h2>
 </div>
+
+{% if not usados %}
+  <section class="cartao">
+    <p class="texto-suave">Você ainda não registrou séries. <a href="{{ url_for('treino.registrar') }}">Registre um treino</a> para acompanhar a progressão de carga.</p>
+  </section>
+{% else %}
+<form class="cartao" method="get">
+  <label>Exercício
+    <select name="id" onchange="this.form.submit()">
+      {% for e in usados %}<option value="{{ e.id }}" {% if e.id == escolhido.id %}selected{% endif %}>{{ e.nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button class="botao" type="submit">Ver</button></noscript>
+</form>
+
+<div class="grade-resumo">
+  <div class="numero-card"><strong>{{ sessoes|map(attribute='melhor_carga')|max|n(1) }} kg</strong><span>maior carga</span></div>
+  <div class="numero-card"><strong>{{ grafico.max|n(1) }} kg</strong><span>melhor 1RM estimado</span></div>
+  <div class="numero-card"><strong>{{ sessoes|length }}</strong><span>treinos com este exercício</span></div>
+</div>
+
+<section class="cartao">
+  <h3>1RM estimado ao longo do tempo</h3>
+  {% if grafico.pontos %}
+  <svg class="grafico" viewBox="0 0 640 220" role="img" aria-label="Evolução do 1RM estimado">
+    <line class="grafico-eixo" x1="50" y1="20" x2="50" y2="180"/>
+    <line class="grafico-eixo" x1="50" y1="180" x2="620" y2="180"/>
+    <text class="grafico-texto" x="44" y="34" text-anchor="end">{{ grafico.max|n(0) }}</text>
+    <text class="grafico-texto" x="44" y="180" text-anchor="end">{{ grafico.min|n(0) }}</text>
+    <polyline class="grafico-linha" points="{{ grafico.linha }}"/>
+    {% for p in grafico.pontos %}<circle class="grafico-ponto" cx="{{ p.x }}" cy="{{ p.y }}" r="4"><title>{{ p.dica }}</title></circle>{% endfor %}
+    <text class="grafico-texto" x="50" y="208" text-anchor="start">{{ sessoes[-1].data.strftime('%d/%m/%Y') }}</text>
+    <text class="grafico-texto" x="620" y="208" text-anchor="end">{{ sessoes[0].data.strftime('%d/%m/%Y') }}</text>
+  </svg>
+  {% else %}
+    <p class="texto-suave">Registre este exercício em pelo menos 2 treinos para ver o gráfico.</p>
+  {% endif %}
+  <p class="texto-suave dica">1RM estimado = carga × (1 + repetições ÷ 30), fórmula de Epley.</p>
+</section>
+
+<section class="cartao">
+  <h3>Sessões</h3>
+  <ul class="lista-peso">
+    {% for s in sessoes %}
+      <li><span class="data">{{ s.data.strftime('%d/%m/%Y') }}</span>
+        <span class="peso">{{ s.melhor_carga|n(1) }} kg</span>
+        <span class="texto-suave">{{ s.series }} séries · volume {{ s.volume|n(0) }} kg</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

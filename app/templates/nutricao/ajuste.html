@@ -4,4 +4,19 @@
 <div class="pagina-topo">
   <h2>Ajuste da dieta com IA</h2>
 </div>
+
+<section class="cartao">
+  <h3>Sugestão</h3>
+  <p class="texto-{{ situacao }}">{{ texto }}</p>
+  {% if nova %}
+    <div class="grade-resumo">
+      <div class="numero-card"><strong>{{ atual.kcal }} kcal</strong><span>meta atual</span></div>
+      <div class="numero-card"><strong>{{ nova.kcal }} kcal</strong><span>meta sugerida</span></div>
+      <div class="numero-card"><strong>{{ nova.proteina_g }} / {{ nova.carboidrato_g }} / {{ nova.gordura_g }} g</strong><span>proteína / carbo / gordura sugeridos</span></div>
+    </div>
+  {% else %}
+    <p class="texto-suave">Complete seu perfil na aba <a href="{{ url_for('nutricao.index') }}">Metas</a> para ver as calorias sugeridas.</p>
+  {% endif %}
+  <p class="texto-suave dica">Esta sugestão usa uma regra automática (ritmo real de peso × ritmo necessário para a meta). Ainda não há integração com um modelo de IA externo.</p>
+</section>
 {% endblock %}
