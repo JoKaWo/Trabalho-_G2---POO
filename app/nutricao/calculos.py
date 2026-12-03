@@ -61,10 +61,16 @@ def sugerir_ajuste(analise, meta):
     if not analise.tem_registros or len(analise.registros) < 2:
         return "Registre pelo menos 2 pesagens (aba Peso) para receber uma sugestão.", 0, "neutro"
     ritmo = analise.ritmo_semanal()
+    if ritmo is None:  # menos de 7 dias entre a primeira e a última pesagem
+        return ("Registre pesagens ao longo de pelo menos 7 dias para calcular o seu ritmo "
+                "e receber uma sugestão."), 0, "neutro"
     if not meta:
         return (f"Seu ritmo atual é de {ritmo:+.2f} kg por semana. Defina uma meta na aba Peso "
                 "para receber uma sugestão de ajuste."), 0, "neutro"
     necessario = analise.ritmo_necessario(meta)
+    if necessario is None:  # prazo da meta já passou
+        return ("O prazo da sua meta já passou. Defina uma nova meta na aba Peso "
+                "para receber uma sugestão de ajuste."), 0, "neutro"
     # 1 kg de peso corporal ~ 7700 kcal; converte a diferença semanal em kcal por dia
     ajuste = round((necessario - ritmo) * 7700 / 7 / 50) * 50
     ajuste = max(-400, min(400, ajuste))

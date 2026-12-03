@@ -203,3 +203,22 @@ def test_nao_exclui_pesagem_de_outro_usuario(logado, app):
     assert logado.post(f"/peso/historico/{registro_id}/excluir").status_code == 404
     with app.app_context():
         assert db.session.query(RegistroPeso).count() == 1
+
+
+def test_ajuste_ia_com_poucos_dias_de_registro(app, logado):
+    """Regressão: 2 pesagens com menos de 7 dias de intervalo derrubavam a página."""
+    from datetime import date, timedelta
+    from app.extensions import db
+    from app.models import RegistroPeso, MetaPeso, Usuario
+    with app.app_context():
+        u = Usuario.query.first()
+        hoje = date.today()
+        db.session.add_all([RegistroPeso(usuario_id=u.id, data=hoje - timedelta(days=2), peso_kg=80),
+                            RegistroPeso(usuario_id=u.id, data=hoje, peso_kg=79.5)])
+        db.session.commit()
+        assert logado.get("/nutricao/ajuste").status_code == 200
+        # meta com prazo vencido
+        db.session.add(MetaPeso(usuario_id=u.id, peso_meta_kg=75, data_limite=hoje - timedelta(days=1)))
+        db.session.add(RegistroPeso(usuario_id=u.id, data=hoje - timedelta(days=20), peso_kg=82))
+        db.session.commit()
+        assert logado.get("/nutricao/ajuste").status_code == 200
