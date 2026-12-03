@@ -4,17 +4,19 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import ItemAlimentar, Refeicao
+from ..models import Alimento, ItemAlimentar, Refeicao
 from ..models.nutricao import NOMES_REFEICAO
 from ..models.usuario import FASES, NIVEIS_ATIVIDADE
 from ..peso.calculos import AnalisePeso
 from ..peso.validacao import ler_data, ler_numero
 from .calculos import MetasNutricao, sugerir_ajuste
+from .montar import PARTE_DO_DIA, montar_refeicao
 
 bp = Blueprint("nutricao", __name__, url_prefix="/nutricao")
 
 OPCOES = [
     ("nutricao.index", "Metas"),
+    ("nutricao.montar", "Montar refeição"),
     ("nutricao.diario", "Diário"),
     ("nutricao.ajuste", "Ajuste com IA"),
 ]
@@ -126,3 +128,64 @@ def ajuste():
     nova = MetasNutricao(current_user, kcal_extra) if atual.completo else None
     return render_template("nutricao/ajuste.html", texto=texto, situacao=situacao, kcal_extra=kcal_extra,
                            atual=atual, nova=nova, meta=current_user.meta_ativa)
+
+
+@bp.route("/montar", methods=["GET", "POST"])
+@login_required
+def montar():
+    metas = MetasNutricao(current_user)
+    contexto = {"nomes": NOMES_REFEICAO, "metas": metas, "partes": PARTE_DO_DIA,
+                "itens": None, "nao_reconhecidos": [], "alvo": None, "totais": None}
+    if request.method == "POST":
+        refeicao = request.form.get("refeicao")
+        texto = request.form.get("alimentos", "").strip()
+        alvo_digitado = ler_numero(request.form.get("kcal_alvo") or "")
+        if refeicao not in NOMES_REFEICAO:
+            flash("Escolha a refeição.", "erro")
+        elif not texto:
+            flash("Digite os alimentos da refeição.", "erro")
+        else:
+            if alvo_digitado:
+                alvo = alvo_digitado
+            elif metas.completo:
+                alvo = metas.kcal * PARTE_DO_DIA[refeicao]
+            else:
+                alvo = None
+            if alvo is None or not 50 <= alvo <= 3000:
+                flash("Informe as calorias da refeição (entre 50 e 3000) ou complete seu perfil na aba Metas.", "erro")
+            else:
+                itens, nao = montar_refeicao(texto, alvo)
+                if not itens:
+                    flash("Não reconheci nenhum alimento. Veja a lista de alimentos disponíveis abaixo.", "erro")
+                else:
+                    contexto.update(itens=itens, nao_reconhecidos=nao, alvo=alvo,
+                                    totais={c: sum(i[c] for i in itens) for c in ("kcal", "proteina_g", "carboidrato_g", "gordura_g")})
+    contexto["catalogo"] = Alimento.query.order_by(Alimento.categoria, Alimento.nome).all()
+    return render_template("nutricao/montar.html", **contexto)
+
+
+@bp.post("/montar/salvar")
+@login_required
+def salvar_montagem():
+    refeicao_nome = request.form.get("refeicao")
+    nomes = request.form.getlist("alimento")
+    quantidades = request.form.getlist("quantidade")
+    campos = [request.form.getlist(c) for c in ("kcal", "proteina_g", "carboidrato_g", "gordura_g")]
+    if refeicao_nome not in NOMES_REFEICAO or not nomes or not (len(nomes) == len(quantidades) == len(campos[0])):
+        flash("Não foi possível salvar essa refeição.", "erro")
+        return redirect(url_for("nutricao.montar"))
+    refeicao = Refeicao.query.filter_by(usuario_id=current_user.id, data=date.today(), nome=refeicao_nome).first()
+    if refeicao is None:
+        refeicao = Refeicao(usuario_id=current_user.id, data=date.today(), nome=refeicao_nome)
+        db.session.add(refeicao)
+    for i, nome in enumerate(nomes):
+        valores = [ler_numero(c[i]) for c in campos]
+        if any(v is None or v < 0 or v > 5000 for v in valores):
+            db.session.rollback()
+            flash("Valores inválidos na refeição.", "erro")
+            return redirect(url_for("nutricao.montar"))
+        refeicao.itens.append(ItemAlimentar(alimento=nome[:80], quantidade=quantidades[i][:30], kcal=valores[0],
+                                            proteina_g=valores[1], carboidrato_g=valores[2], gordura_g=valores[3]))
+    db.session.commit()
+    flash("Refeição adicionada ao diário de hoje.", "ok")
+    return redirect(url_for("nutricao.diario"))

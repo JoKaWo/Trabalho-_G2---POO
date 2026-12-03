@@ -125,3 +125,10 @@ fieldset.dias legend { font-size: .88rem; color: var(--texto-suave); padding: 0 
 
 .campos-quatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 @media (max-width: 600px) { .campos-quatro { grid-template-columns: 1fr 1fr; } }
+
+.tabela { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.tabela th, .tabela td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--borda); }
+.tabela thead th { border-top: 0; color: var(--texto-suave); font-weight: 600; font-size: .85rem; }
+.tabela tfoot th { font-weight: 700; }
+.tabela td:nth-child(n+3), .tabela th:nth-child(n+3) { text-align: right; }
+details.cartao summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }

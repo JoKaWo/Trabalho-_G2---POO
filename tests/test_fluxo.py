@@ -117,3 +117,35 @@ def test_isolamento_entre_usuarios(app, client):
     client.post("/cadastro", data={"nome": "B", "email": "b@b.com", "senha": "123456"})
     assert client.get("/treino/historico/1").status_code == 404
     assert client.post("/treino/historico/1/excluir").status_code == 404
+
+
+def test_montar_refeicao_com_alimentos_do_banco(app, logado):
+    r = logado.post("/nutricao/montar", data={"refeicao": "Café da manhã", "kcal_alvo": "500",
+                                              "alimentos": "ovo, pão e queijo, banana"})
+    assert r.status_code == 200
+    for nome in ("Ovo cozido", "Pão francês", "Queijo muçarela", "Banana"):
+        assert nome.encode() in r.data
+    from app.nutricao.montar import montar_refeicao
+    with app.app_context():
+        itens, nao = montar_refeicao("ovo, pao, queijo, banana", 500)
+        assert nao == [] and len(itens) == 4
+        assert 400 <= sum(i["kcal"] for i in itens) <= 620  # porções arredondadas, perto do alvo
+        itens, _ = montar_refeicao("3 ovos, 200g de arroz, frango", 700)
+        ovo = next(i for i in itens if i["alimento"] == "Ovo cozido")
+        arroz = next(i for i in itens if i["alimento"].startswith("Arroz"))
+        assert ovo["gramas"] == 150 and ovo["informado"] and arroz["gramas"] == 200
+
+
+def test_montar_refeicao_alimento_desconhecido_e_erros(logado):
+    r = logado.post("/nutricao/montar", data={"refeicao": "Almoço", "kcal_alvo": "600", "alimentos": "ovo, pizza de marte"})
+    assert b"pizza de marte" in r.data and b"Ovo cozido" in r.data
+    assert "Não reconheci".encode() in logado.post("/nutricao/montar", data={"refeicao": "Almoço", "kcal_alvo": "600", "alimentos": "xyz"}).data
+    assert b"Informe as calorias" in logado.post("/nutricao/montar", data={"refeicao": "Almoço", "alimentos": "ovo"}).data
+
+
+def test_salvar_refeicao_montada_no_diario(app, logado):
+    r = logado.post("/nutricao/montar/salvar", data={"refeicao": "Jantar", "alimento": ["Arroz branco cozido", "Peito de frango grelhado"],
+                                                     "quantidade": ["150 g", "120 g"], "kcal": ["192", "191"],
+                                                     "proteina_g": ["3.8", "38"], "carboidrato_g": ["42", "0"],
+                                                     "gordura_g": ["0.3", "3"]}, follow_redirects=True)
+    assert b"adicionada ao di" in r.data and b"Peito de frango" in r.data

@@ -26,9 +26,10 @@ def create_app(config_class=Config):
 
     with app.app_context():
         from . import models  # noqa: F401
-        from .seed import popular_catalogo
+        from .seed import popular_alimentos, popular_catalogo
 
         db.create_all()
         popular_catalogo()
+        popular_alimentos()
 
     return app

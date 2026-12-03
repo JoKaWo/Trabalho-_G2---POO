@@ -1,0 +1,70 @@
+{% extends "_aba.html" %}
+{% block titulo %}Montar refeição · Ficha de Academia{% endblock %}
+{% block pagina %}
+<div class="pagina-topo">
+  <h2>Montar refeição</h2>
+</div>
+
+<form class="cartao" method="post">
+  <p class="texto-suave">Diga o que você tem para a refeição e o app divide as calorias entre os alimentos, com quantidade e macros.
+    Se quiser fixar uma quantidade, escreva junto (ex.: <code>3 ovos</code>, <code>200g de arroz</code>).</p>
+  <div class="campos-lado-a-lado">
+    <label>Refeição
+      <select name="refeicao" id="refeicao">
+        {% for n in nomes %}<option {% if request.form.get('refeicao') == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Calorias da refeição (opcional)
+      <input type="text" name="kcal_alvo" inputmode="decimal" placeholder="{% if metas.completo %}automático pela sua meta{% else %}Ex.: 600{% endif %}" value="{{ request.form.get('kcal_alvo', '') }}">
+    </label>
+  </div>
+  <label>Alimentos
+    <textarea name="alimentos" rows="3" required placeholder="Ex.: ovo, pão, queijo, banana">{{ request.form.get('alimentos', '') }}</textarea>
+  </label>
+  <button class="botao principal" type="submit">Montar</button>
+</form>
+
+{% if itens %}
+<section class="cartao">
+  <h3>{{ request.form.get('refeicao') }} · alvo {{ alvo|n(0) }} kcal</h3>
+  <table class="tabela">
+    <thead><tr><th>Alimento</th><th>Quantidade</th><th>Kcal</th><th>P</th><th>C</th><th>G</th></tr></thead>
+    <tbody>
+    {% for i in itens %}
+      <tr><td>{{ i.alimento }}</td><td>{{ i.quantidade }}{% if i.informado %} <small class="texto-suave">(você informou)</small>{% endif %}</td>
+        <td>{{ i.kcal|n(0) }}</td><td>{{ i.proteina_g|n(1) }}</td><td>{{ i.carboidrato_g|n(1) }}</td><td>{{ i.gordura_g|n(1) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="2">Total</th><th>{{ totais.kcal|n(0) }}</th><th>{{ totais.proteina_g|n(1) }}</th><th>{{ totais.carboidrato_g|n(1) }}</th><th>{{ totais.gordura_g|n(1) }}</th></tr></tfoot>
+  </table>
+  <p class="texto-suave dica">P = proteína, C = carboidrato, G = gordura (em gramas). As porções são arredondadas para medidas práticas, por isso o total pode diferir um pouco do alvo.</p>
+  {% if nao_reconhecidos %}
+    <p class="texto-alerta">Não encontrei no banco: {{ nao_reconhecidos|join(', ') }}.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('nutricao.salvar_montagem') }}">
+    <input type="hidden" name="refeicao" value="{{ request.form.get('refeicao') }}">
+    {% for i in itens %}
+      <input type="hidden" name="alimento" value="{{ i.alimento }}">
+      <input type="hidden" name="quantidade" value="{{ i.quantidade }}">
+      <input type="hidden" name="kcal" value="{{ i.kcal|round(1) }}">
+      <input type="hidden" name="proteina_g" value="{{ i.proteina_g|round(1) }}">
+      <input type="hidden" name="carboidrato_g" value="{{ i.carboidrato_g|round(1) }}">
+      <input type="hidden" name="gordura_g" value="{{ i.gordura_g|round(1) }}">
+    {% endfor %}
+    <button class="botao principal" type="submit">Adicionar ao diário de hoje</button>
+  </form>
+</section>
+{% endif %}
+
+<details class="cartao">
+  <summary>Alimentos disponíveis no banco ({{ catalogo|length }})</summary>
+  <table class="tabela">
+    <thead><tr><th>Alimento</th><th>Kcal/100 g</th><th>P</th><th>C</th><th>G</th></tr></thead>
+    <tbody>
+    {% for a in catalogo %}
+      <tr><td>{{ a.nome }}</td><td>{{ a.kcal_100g|n(0) }}</td><td>{{ a.proteina_100g|n(1) }}</td><td>{{ a.carboidrato_100g|n(1) }}</td><td>{{ a.gordura_100g|n(1) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endblock %}
